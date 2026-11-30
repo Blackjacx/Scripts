@@ -1,0 +1,70 @@
+#!/usr/bin/env zsh
+#
+# bj - personal helper tools behind one filterable menu.
+#
+# Usage:
+#   bj          pick a tool via gum filter
+#   bj <tool>   run a tool directly
+#
+# Adding a tool: write a `tool_<name>` function and add a line to TOOLS.
+
+set -euo pipefail
+
+TOOLS=(
+    "pr  Copy markdown link of a PR"
+    "cl  Create, commit and push changelog entry for a PR"
+)
+
+function die() {
+    echo >&2 "🚨 $1"
+    exit 1
+}
+
+for cmd in gh gum jq; do
+    command -v $cmd >/dev/null || die "$cmd missing - install using: brew install $cmd"
+done
+
+# Asks for a PR (empty = current branch) and sets title, number and url.
+function fetch_pr() {
+    local pr json
+    pr=$(gum input --placeholder "PR number or URL (empty = current branch)")
+    json=$(gh pr view ${pr:+"$pr"} --json title,number,url) ||
+        die "Could not fetch PR '${pr:-current branch}'."
+    title=$(jq -r .title <<<"$json")
+    number=$(jq -r .number <<<"$json")
+    url=$(jq -r .url <<<"$json")
+}
+
+function tool_pr() {
+    fetch_pr
+    local link="$title ([#$number]($url))"
+    print -rn -- "$link" | pbcopy
+    echo "📋 $link"
+}
+
+function tool_cl() {
+    local account entry file
+    account=$(git config github.user) ||
+        die "Set your GitHub user: git config [--global] github.user <username>"
+    gum confirm "Is the account name \"$account\" correct?" ||
+        die "Set the correct one: git config --local github.user <username>"
+
+    fetch_pr
+    entry="* [#$number]($url): $title - [@$account](https://github.com/$account)."
+    file="changelog/$number.md"
+
+    gum confirm "Commit and push this entry?"$'\n\n'"$entry" || exit 0
+    echo "$entry" >"$file"
+    git add "$file"
+    git commit -m "chore: add changelog item"
+    git push
+}
+
+tool=${1:-}
+if [[ -z $tool ]]; then
+    tool=$(printf '%s\n' "${TOOLS[@]}" | gum filter --placeholder "Pick a tool") || exit 0
+    tool=${tool%% *}
+fi
+
+(( $+functions[tool_$tool] )) || die "Unknown tool '$tool'. Available: ${(j:, :)${TOOLS[@]%% *}}"
+tool_$tool
