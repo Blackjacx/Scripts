@@ -79,5 +79,10 @@ fastlane/README.md
 #
 # Plugin directory should be installed fresh on every machine
 bootstrap/config_dirs/tmux/plugins
-# Tmux Resurrect backups are too noisy for git (for now)
+# Tmux Resurrect backups. 
+# SENSITIVE FILES: 
+# - pane_contents.tar.gz: the scrollback
+# - tmux_resurrect_*.txt: 
+#    - Session, window and pane names, pane sizes, and each pane's working directory. That reveals your folder structure and project names.
+#    - The full command line running in each pane, including arguments. A command like ssh user@internal-host reveals host names.
 bootstrap/config_dirs/tmux/resurrect
