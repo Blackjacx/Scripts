@@ -25,19 +25,29 @@ for cmd in gh gum jq; do
     command -v $cmd >/dev/null || die "$cmd missing - install using: brew install $cmd"
 done
 
-# Sets title, number and url of a PR or issue: the given ref, else
-# asked for (empty = current branch PR). Tries a PR first, then an
-# issue, unless --pr-only is passed. Usage: fetch_ref [--pr-only] [ref]
+# Sets title, number and url of a PR or issue: the given ref (number
+# or URL), else asked for (empty = current branch PR). With --pr-only
+# an issue is rejected. Usage: fetch_ref [--pr-only] [ref]
 function fetch_ref() {
-    local ref json err kind="PR or issue"
-    [[ ${1:-} == --pr-only ]] && { kind="PR"; shift; }
+    local ref json api kind="PR or issue" pr_only=false
+    [[ ${1:-} == --pr-only ]] && { kind="PR"; pr_only=true; shift; }
     ref=${1-$(gum input --placeholder "$kind number or URL (empty = current branch)")}
-    err=$(mktemp)
-    json=$(gh pr view ${ref:+"$ref"} --json title,number,url 2>"$err") ||
-        { [[ $kind != PR && -n $ref ]] &&
-            json=$(gh issue view "$ref" --json title,number,url 2>"$err"); } ||
-        die "Could not fetch $kind '${ref:-current branch}': $(<"$err")"
-    rm -f "$err"
+    ref=${ref#\#}
+    [[ -n $ref ]] || ref=$(gh pr view --json number --jq .number) ||
+        die "No PR found for the current branch."
+
+    # The issues endpoint serves issues and PRs alike.
+    if [[ $ref =~ '^https://github\.com/([^/]+/[^/]+)/(pull|issues)/([0-9]+)' ]]; then
+        api="repos/$match[1]/issues/$match[3]"
+    elif [[ $ref == <-> ]]; then
+        api="repos/{owner}/{repo}/issues/$ref"
+    else
+        die "'$ref' is no $kind number or URL."
+    fi
+    json=$(gh api "$api" --jq '{title, number, url: .html_url, pr: (.pull_request != null)}') ||
+        die "Could not fetch $kind '$ref'."
+    [[ $pr_only == false || $(jq -r .pr <<<"$json") == true ]] ||
+        die "#$ref is an issue, but a PR is required."
     title=$(jq -r .title <<<"$json")
     number=$(jq -r .number <<<"$json")
     url=$(jq -r .url <<<"$json")
