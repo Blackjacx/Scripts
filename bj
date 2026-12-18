@@ -5,6 +5,7 @@
 # Usage:
 #   bj          pick a tool via gum filter
 #   bj <tool>   run a tool directly
+#   bj ln 42    tools taking a PR/issue accept it as argument
 #
 # Adding a tool: write a `tool_<name>` function and add a line to TOOLS.
 
@@ -24,23 +25,26 @@ for cmd in gh gum jq; do
     command -v $cmd >/dev/null || die "$cmd missing - install using: brew install $cmd"
 done
 
-# Asks for a PR (empty = current branch) and sets title, number and
-# url. With --pr-only an issue is rejected, else it is the fallback.
+# Sets title, number and url of a PR or issue: the given ref, else
+# asked for (empty = current branch PR). Tries a PR first, then an
+# issue, unless --pr-only is passed. Usage: fetch_ref [--pr-only] [ref]
 function fetch_ref() {
-    local ref json kind="PR or issue"
-    [[ ${1:-} == --pr-only ]] && kind="PR"
-    ref=$(gum input --placeholder "$kind number or URL (empty = current branch)")
-    json=$(gh pr view ${ref:+"$ref"} --json title,number,url 2>/dev/null) ||
+    local ref json err kind="PR or issue"
+    [[ ${1:-} == --pr-only ]] && { kind="PR"; shift; }
+    ref=${1-$(gum input --placeholder "$kind number or URL (empty = current branch)")}
+    err=$(mktemp)
+    json=$(gh pr view ${ref:+"$ref"} --json title,number,url 2>"$err") ||
         { [[ $kind != PR && -n $ref ]] &&
-            json=$(gh issue view "$ref" --json title,number,url 2>/dev/null); } ||
-        die "Could not fetch $kind '${ref:-current branch}'."
+            json=$(gh issue view "$ref" --json title,number,url 2>"$err"); } ||
+        die "Could not fetch $kind '${ref:-current branch}': $(<"$err")"
+    rm -f "$err"
     title=$(jq -r .title <<<"$json")
     number=$(jq -r .number <<<"$json")
     url=$(jq -r .url <<<"$json")
 }
 
 function tool_ln() {
-    fetch_ref
+    fetch_ref "$@"
     local link="$title ([#$number]($url))"
     print -rn -- "$link" | pbcopy
     echo "📋 $link"
@@ -53,7 +57,7 @@ function tool_cce() {
     gum confirm "Is the account name \"$account\" correct?" ||
         die "Set the correct one: git config --local github.user <username>"
 
-    fetch_ref --pr-only
+    fetch_ref --pr-only "$@"
     entry="* [#$number]($url): $title - [@$account](https://github.com/$account)."
     file="changelog/$number.md"
 
@@ -65,10 +69,11 @@ function tool_cce() {
 }
 
 tool=${1:-}
+(( $# )) && shift
 if [[ -z $tool ]]; then
     tool=$(printf '%s\n' "${TOOLS[@]}" | gum filter --placeholder "Pick a tool") || exit 0
     tool=${tool%% *}
 fi
 
 (( $+functions[tool_$tool] )) || die "Unknown tool '$tool'. Available: ${(j:, :)${TOOLS[@]%% *}}"
-tool_$tool
+tool_$tool "$@"
