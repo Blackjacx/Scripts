@@ -24,14 +24,16 @@ for cmd in gh gum jq; do
     command -v $cmd >/dev/null || die "$cmd missing - install using: brew install $cmd"
 done
 
-# Asks for a PR or issue (empty = current branch PR) and sets title,
-# number and url. Tries a PR first, falls back to an issue.
+# Asks for a PR (empty = current branch) and sets title, number and
+# url. With --pr-only an issue is rejected, else it is the fallback.
 function fetch_ref() {
-    local ref json
-    ref=$(gum input --placeholder "PR/issue number or URL (empty = current branch)")
+    local ref json kind="PR or issue"
+    [[ ${1:-} == --pr-only ]] && kind="PR"
+    ref=$(gum input --placeholder "$kind number or URL (empty = current branch)")
     json=$(gh pr view ${ref:+"$ref"} --json title,number,url 2>/dev/null) ||
-        { [[ -n $ref ]] && json=$(gh issue view "$ref" --json title,number,url 2>/dev/null); } ||
-        die "Could not fetch PR or issue '${ref:-current branch}'."
+        { [[ $kind != PR && -n $ref ]] &&
+            json=$(gh issue view "$ref" --json title,number,url 2>/dev/null); } ||
+        die "Could not fetch $kind '${ref:-current branch}'."
     title=$(jq -r .title <<<"$json")
     number=$(jq -r .number <<<"$json")
     url=$(jq -r .url <<<"$json")
@@ -51,7 +53,7 @@ function tool_cce() {
     gum confirm "Is the account name \"$account\" correct?" ||
         die "Set the correct one: git config --local github.user <username>"
 
-    fetch_ref
+    fetch_ref --pr-only
     entry="* [#$number]($url): $title - [@$account](https://github.com/$account)."
     file="changelog/$number.md"
 
