@@ -64,10 +64,10 @@ function tool_cce() {
     local account entry file
     account=$(git config github.user) ||
         die "Set your GitHub user: git config [--global] github.user <username>"
-    gum confirm "Is the account name \"$account\" correct?" ||
-        die "Set the correct one: git config --local github.user <username>"
 
     fetch_ref --pr-only "$@"
+    gum confirm "Is the account name \"$account\" correct?" ||
+        die "Set the correct one: git config --local github.user <username>"
     entry="* [#$number]($url): $title - [@$account](https://github.com/$account)."
     file="changelog/$number.md"
 
