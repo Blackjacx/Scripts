@@ -11,8 +11,8 @@
 set -euo pipefail
 
 TOOLS=(
-    "pr  Copy markdown link of a PR or issue"
-    "cl  Create, commit and push changelog entry for a PR"
+    "link  Copy markdown link of a PR or issue"
+    "cli   Create, commit and push changelog entry for a PR"
 )
 
 function die() {
@@ -37,14 +37,14 @@ function fetch_ref() {
     url=$(jq -r .url <<<"$json")
 }
 
-function tool_pr() {
+function tool_link() {
     fetch_ref
     local link="$title ([#$number]($url))"
     print -rn -- "$link" | pbcopy
     echo "📋 $link"
 }
 
-function tool_cl() {
+function tool_cli() {
     local account entry file
     account=$(git config github.user) ||
         die "Set your GitHub user: git config [--global] github.user <username>"
