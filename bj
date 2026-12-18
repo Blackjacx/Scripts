@@ -11,7 +11,7 @@
 set -euo pipefail
 
 TOOLS=(
-    "link  Copy markdown link of a PR or issue"
+    "ln    Copy markdown link of a PR or issue"
     "cce   Create, commit and push changelog entry for a PR"
 )
 
@@ -37,7 +37,7 @@ function fetch_ref() {
     url=$(jq -r .url <<<"$json")
 }
 
-function tool_link() {
+function tool_ln() {
     fetch_ref
     local link="$title ([#$number]($url))"
     print -rn -- "$link" | pbcopy
