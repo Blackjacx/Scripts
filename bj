@@ -12,7 +12,7 @@ set -euo pipefail
 
 TOOLS=(
     "link  Copy markdown link of a PR or issue"
-    "cli   Create, commit and push changelog entry for a PR"
+    "cce   Create, commit and push changelog entry for a PR"
 )
 
 function die() {
@@ -44,7 +44,7 @@ function tool_link() {
     echo "📋 $link"
 }
 
-function tool_cli() {
+function tool_cce() {
     local account entry file
     account=$(git config github.user) ||
         die "Set your GitHub user: git config [--global] github.user <username>"
