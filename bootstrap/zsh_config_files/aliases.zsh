@@ -7,19 +7,6 @@
 # shellcheck shell=bash
 
 #-------------------------------------------------------------------------------
-# Security
-#-------------------------------------------------------------------------------
-
-# generate strong passphrase using bitwarden-cli (deprecated because slow)
-# alias pwg="bw generate -p --capitalize --words 8 --includeNumber"
-pwg() {
-    printf '%s%s%s' \
-        "$(shuf -i 0-9 -n 1)" \
-        "$(xkcdpass --numwords 8 --delimiter '-' --case alternating)" \
-        "$(shuf -i 0-9 -n 1)"
-}
-
-#-------------------------------------------------------------------------------
 # Git
 #-------------------------------------------------------------------------------
 
