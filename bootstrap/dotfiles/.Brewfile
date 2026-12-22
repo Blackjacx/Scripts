@@ -116,7 +116,7 @@ brew "zsh-completions"                            # additional completion defini
 brew "zoxide"                                     # a smarter cd command, inspired by z and autojump.
 
 cask "adobe-creative-cloud"
-case "nikitabobko/tap/aerospace", trusted: true   # AeroSpace is an i3-like tiling window manager for macOS
+cask "nikitabobko/tap/aerospace", trusted: true   # AeroSpace is an i3-like tiling window manager for macOS
 cask "basictex"                                   # Compact TeX distribution as alternative to the full TeX Live / MacTeX
 cask "battle-net"
 cask "blackhole-64ch"                             # Modern macOS audio loopback driver that allows applications to pass audio to other applications with zero additional latency.
