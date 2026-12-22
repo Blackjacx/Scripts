@@ -14,6 +14,7 @@ set -euo pipefail
 TOOLS=(
     "ln    Copy markdown link of a PR or issue"
     "cce   Create, commit and push changelog entry for a PR"
+    "pwg   Generate a strong passphrase"
 )
 
 function die() {
@@ -76,6 +77,23 @@ function tool_cce() {
     git add "$file"
     git commit -m "chore: add changelog item"
     git push
+}
+
+# Prints 8 random words enclosed by random digits. The trailing newline
+# is left out when piped, so `bj pwg | pbcopy` copies the bare passphrase.
+function tool_pwg() {
+    local words prefix suffix
+    command -v xkcdpass >/dev/null || die "xkcdpass missing - install using: brew install uv && uv tool install xkcdpass"
+    command -v shuf >/dev/null || die "shuf missing - install using: brew install coreutils"
+
+    # Assigned separately so a failing command aborts instead of
+    # silently yielding a weak passphrase.
+    words=$(xkcdpass --numwords 8 --delimiter '-' --case alternating)
+    prefix=$(shuf -i 0-9 -n 1)
+    suffix=$(shuf -i 0-9 -n 1)
+
+    print -rn -- "$prefix$words$suffix"
+    if [[ -t 1 ]]; then echo; fi
 }
 
 tool=${1:-}
