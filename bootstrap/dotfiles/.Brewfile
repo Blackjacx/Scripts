@@ -133,7 +133,6 @@ cask "font-microsoft-office"
 cask "font-source-code-pro"
 # cask "fork"                                     # a fast and friendly git client
 cask "ghostty"                                    # Fast, feature-rich, cross-platform terminal emulator using platform-native UI and GPU acceleration.
-cask "github-copilot-for-xcode"                   # Xcode extension for GitHub Copilot
 cask "google-chrome"                              # 🔥 doesn't work correctly with 1password
 cask "gpg-suite-no-mail"                          # 🔥
 # cask "grandperspective"                         # disk usage analyzer - I prefer the CLI diskonaut
@@ -151,7 +150,6 @@ cask "openra"                                     # 🔥 C&C open source
 cask "periphery"                                  # a tool to identify unused code in Swift projects.
 cask "portfolioperformance"                       # depot tracking
 cask "provisionql"
-cask "qlstephen"
 cask "raspberry-pi-imager"
 cask "raycast"                                    # drop in sulution for macOS Spotlight
 cask "scummvm"
